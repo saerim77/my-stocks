@@ -526,7 +526,8 @@ function refresh(showSpin){
     .then(function(){ BUSY = false; btn.classList.remove('spin'); });
 }
 function setupAuto(){
-  var on = window.localStorage.getItem(KEY_AUTO) === '1';
+  var saved = window.localStorage.getItem(KEY_AUTO);
+  var on = (saved === null) ? !!(DATA && DATA.market === 'OPEN') : (saved === '1');
   $('autoRefresh').checked = on;
   stopAuto();
   if (on){
