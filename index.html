@@ -472,7 +472,9 @@ function render(){
   pnlEl.className = 'v num ' + cls(s.pnl);
   pnlEl.textContent = signed(s.pnl) + '원 (' + pct(s.rate) + ')';
 
-  $('asOf').textContent = '시세 기준 ' + (DATA.asOf || '-');
+  var asOfText = DATA.asOf || '-';
+  asOfText = asOfText.replace(/^\d{4}-/, '');
+  $('asOf').textContent = '시세 ' + asOfText;
 
   var html = '';
   if (!list.length){
