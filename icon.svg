@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="내 주식 현황">
+  <rect width="512" height="512" rx="112" fill="#16233b"/>
+  <rect x="102" y="300" width="46" height="106" rx="14" fill="#6e8cbe"/>
+  <rect x="176" y="248" width="46" height="158" rx="14" fill="#6e8cbe"/>
+  <rect x="250" y="196" width="46" height="210" rx="14" fill="#d73c3c"/>
+  <path d="M120 258 L222 214 L300 168 L396 120" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M352 108 L404 112 L400 168" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

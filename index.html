@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16233b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="내 주식">
+<meta name="application-name" content="내 주식 현황">
+<title>내 주식 현황</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --ink:#16233b; --muted:#6b7a8f; --line:#e5eaf1; --bg:#eef1f6;
+    --card:#ffffff; --up:#d32f2f; --down:#1565c0; --flat:#6b7a8f;
+    --navy:#16233b; --navy2:#22355a; --soft:#f4f7fb; --danger:#c62828;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',Roboto,sans-serif;
+    font-size:15px; line-height:1.4; -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  button,select,input{font-family:inherit; font-size:inherit; color:inherit}
+  button{cursor:pointer; border:0; background:none}
+  .hidden{display:none !important}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
+  .num{font-variant-numeric:tabular-nums; letter-spacing:-.2px}
+
+  /* 잠금 */
+  .lock{
+    position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center;
+    padding:28px 20px; color:#fff;
+    background:linear-gradient(165deg,#1e3355 0%,#16233b 55%,#0d1728 100%);
+  }
+  .lock-inner{width:100%; max-width:320px; text-align:center}
+  .lock .logo{font-size:40px; line-height:1; margin-bottom:12px}
+  .lock h1{font-size:20px; margin:0 0 6px; letter-spacing:-.4px}
+  .lock p{color:#a9bad3; font-size:13px; margin:0 0 22px}
+  .pin{
+    width:100%; padding:14px 8px; margin-bottom:12px; outline:none;
+    font-size:26px; letter-spacing:12px; text-indent:12px; text-align:center;
+    color:#fff; background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.35); border-radius:14px;
+  }
+  .pin::placeholder{color:rgba(255,255,255,.4); letter-spacing:6px}
+  .pin:focus{border-color:#fff; background:rgba(255,255,255,.2)}
+  .lock .btn-open{
+    width:100%; padding:13px; border-radius:14px; font-size:15px; font-weight:700;
+    background:#fff; color:var(--navy);
+  }
+  .lock .remember{display:flex; align-items:center; justify-content:center; gap:7px; margin:14px 0 4px; font-size:13px; color:#c8d5e6}
+  .lock .err{min-height:18px; margin-top:10px; font-size:13px; color:#ffcf7a}
+
+  /* 앱 */
+  .bar{
+    position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+    background:linear-gradient(140deg,var(--navy2),var(--navy)); color:#fff;
+  }
+  .bar h1{font-size:16.5px; margin:0; font-weight:700; letter-spacing:-.3px}
+  .bar .ghost{
+    padding:7px 11px; border-radius:10px; font-size:12.5px; font-weight:600;
+    color:#fff; background:rgba(255,255,255,.16);
+  }
+  main{max-width:520px; margin:0 auto; padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+
+  .card{background:var(--card); border-radius:16px; box-shadow:0 1px 2px rgba(22,35,59,.06)}
+  .summary{padding:15px 16px 13px; margin-bottom:12px}
+  .sum-top{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+  .sum-label{font-size:12.5px; color:var(--muted); font-weight:600}
+  .sum-value{font-size:27px; font-weight:800; letter-spacing:-1px; margin:3px 0 2px; line-height:1.15}
+  .sum-value small{font-size:15px; font-weight:700; margin-left:2px}
+  .sum-day{font-size:13.5px; font-weight:700}
+  .sum-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; padding-top:11px; border-top:1px solid var(--line)}
+  .sum-grid .k{font-size:11.5px; color:var(--muted); font-weight:600; display:block}
+  .sum-grid .v{font-size:14.5px; font-weight:700}
+  .sum-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:11px; padding-top:9px; border-top:1px dashed var(--line)}
+  .sum-foot .asof{font-size:11.5px; color:var(--muted); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .tools{display:flex; align-items:center; gap:8px; flex:none}
+  .tools .refresh{
+    display:flex; align-items:center; gap:4px; padding:6px 10px; border-radius:9px;
+    font-size:12px; font-weight:700; color:var(--navy); background:var(--soft); border:1px solid var(--line);
+  }
+  .tools .refresh.spin svg{animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .auto{display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--muted); font-weight:600}
+  .auto input{accent-color:var(--navy2); width:15px; height:15px; margin:0}
+
+  .tabs{display:flex; gap:6px; margin-bottom:10px}
+  .tabs button{
+    flex:1; padding:9px 4px; border-radius:11px; font-size:12.5px; font-weight:700; color:#4a5b73;
+    background:#fff; border:1px solid var(--line); white-space:nowrap;
+  }
+  .tabs button.on{background:var(--navy); border-color:var(--navy); color:#fff}
+  .tabs button span{font-weight:700; opacity:.7; font-size:11.5px}
+
+  .list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+  .item{padding:11px 13px; border-radius:14px; background:#fff; box-shadow:0 1px 2px rgba(22,35,59,.05)}
+  .item:active{background:#f7f9fc}
+  .r{display:flex; align-items:center; gap:6px; min-width:0}
+  .r1 .badge{
+    flex:none; padding:2px 6px; border-radius:6px; font-size:10.5px; font-weight:800; letter-spacing:-.2px;
+    background:#eef2f8; color:#3f5473;
+  }
+  .r1 .badge.namu{background:#e9f5ee; color:#1f7a4d}
+  .r1 .name{font-size:14.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1}
+  .r1 .price{font-size:15px; font-weight:800; flex:none; letter-spacing:-.3px}
+  .r2{margin-top:3px; justify-content:space-between}
+  .r2 .sub{font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .r2 .chg{font-size:12px; font-weight:700; flex:none; margin-left:8px}
+  .r3{margin-top:2px; justify-content:space-between}
+  .r3 .val{font-size:11.5px; color:var(--muted)}
+  .r3 .pnl{font-size:12.5px; font-weight:800; flex:none; margin-left:8px}
+
+  .add{
+    width:100%; margin-top:12px; padding:13px; border-radius:14px;
+    font-size:14px; font-weight:700; color:var(--navy); background:#fff;
+    border:1px dashed #b9c6d8;
+  }
+  .empty{padding:26px 10px; text-align:center; color:var(--muted); font-size:13px}
+  .tip{margin:14px 2px 0; font-size:11.5px; color:#8a97a8; line-height:1.5; text-align:center}
+  .banner{
+    margin-bottom:10px; padding:10px 12px; border-radius:12px; font-size:12.5px;
+    background:#fff4e5; color:#8a4b00; border:1px solid #ffd9a8;
+  }
+
+  /* 모달 */
+  .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center}
+  .sheet .dim{position:absolute; inset:0; background:rgba(12,20,32,.45)}
+  .sheet .panel{
+    position:relative; width:100%; max-width:520px; padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    background:#fff; border-radius:18px 18px 0 0; animation:up .18s ease-out;
+  }
+  @keyframes up{from{transform:translateY(14px); opacity:.6} to{transform:none; opacity:1}}
+  .panel h2{font-size:15.5px; margin:0 0 2px; letter-spacing:-.2px}
+  .panel .sub{font-size:12px; color:var(--muted); margin:0 0 12px}
+  .field{margin-bottom:10px}
+  .field label{display:block; font-size:12px; font-weight:700; color:#4a5b73; margin-bottom:4px}
+  .field input,.field select{
+    width:100%; padding:11px 12px; border-radius:11px; border:1px solid var(--line); background:#fff;
+    font-size:15px; outline:none;
+  }
+  .field input:focus,.field select:focus{border-color:var(--navy2); box-shadow:0 0 0 3px rgba(34,53,90,.09)}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .panel .btns{display:flex; gap:8px; margin-top:12px}
+  .panel .btns button{flex:1; padding:12px; border-radius:12px; font-size:14px; font-weight:700}
+  .panel .save{background:var(--navy); color:#fff}
+  .panel .del{background:#fdecec; color:var(--danger); flex:0 0 88px !important}
+  .panel .cancel{background:var(--soft); color:#42546d}
+  .panel .msg{min-height:16px; margin-top:8px; font-size:12.5px; color:var(--danger)}
+  .calc{font-size:12px; color:var(--muted); margin-top:-4px}
+</style>
+</head>
+<body>
+
+<!-- 잠금 화면 -->
+<div class="lock" id="lock">
+  <div class="lock-inner">
+    <div class="logo">📈</div>
+    <h1>내 주식 현황</h1>
+    <p>4자리 비밀번호를 입력하세요</p>
+    <input class="pin num" id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*"
+           maxlength="4" autocomplete="off" placeholder="••••" aria-label="비밀번호 4자리">
+    <button class="btn-open" id="btnOpen">열기</button>
+    <label class="remember"><input type="checkbox" id="remember" checked> 이 기기에서 기억하기</label>
+    <div class="err" id="lockErr"></div>
+  </div>
+</div>
+
+<!-- 앱 본문 -->
+<div id="app" class="hidden">
+  <header class="bar">
+    <h1>내 주식 현황</h1>
+    <button class="ghost" id="btnLock">잠금</button>
+  </header>
+
+  <main>
+    <div class="banner hidden" id="banner"></div>
+
+    <section class="card summary">
+      <div class="sum-top">
+        <div class="sum-label" id="sumLabel">총 평가금액</div>
+        <div class="sum-label" id="marketTag"></div>
+      </div>
+      <div class="sum-value num" id="totalValue">-</div>
+      <div class="sum-day num flat" id="dayChange">-</div>
+
+      <div class="sum-grid">
+        <div>
+          <span class="k">투자원금</span>
+          <span class="v num" id="totalCost">-</span>
+        </div>
+        <div>
+          <span class="k">평가손익</span>
+          <span class="v num" id="totalPnl">-</span>
+        </div>
+      </div>
+
+      <div class="sum-foot">
+        <div class="asof" id="asOf">시세 기준 -</div>
+        <div class="tools">
+          <label class="auto"><input type="checkbox" id="autoRefresh"> 30초</label>
+          <button class="refresh" id="btnRefresh">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>
+            </svg>
+            새로고침
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <button data-f="all" class="on">전체 <span id="cntAll">0</span></button>
+      <button data-f="토스증권">토스증권 <span id="cntToss">0</span></button>
+      <button data-f="나무증권">나무증권 <span id="cntNamu">0</span></button>
+    </nav>
+
+    <ul class="list" id="list"></ul>
+    <button class="add" id="btnAdd">+ 종목 추가</button>
+    <p class="tip">종목을 누르면 수량·평균단가·증권사를 고치거나 삭제할 수 있어요.<br>수익은 빨강, 손실은 파랑으로 표시됩니다.</p>
+  </main>
+</div>
+
+<!-- 수정 모달 -->
+<div class="sheet hidden" id="editSheet">
+  <div class="dim" data-close></div>
+  <div class="panel">
+    <h2 id="editName">종목</h2>
+    <p class="sub" id="editSub">-</p>
+    <div class="field">
+      <label>증권사</label>
+      <select id="editBroker">
+        <option value="토스증권">토스증권</option>
+        <option value="나무증권">나무증권</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>보유수량(주)</label>
+        <input id="editQty" type="number" inputmode="numeric" min="1" step="1">
+      </div>
+      <div class="field">
+        <label>평균단가(원)</label>
+        <input id="editAvg" type="number" inputmode="numeric" min="1" step="1">
+      </div>
+    </div>
+    <p class="calc" id="editCalc">-</p>
+    <div class="msg" id="editMsg"></div>
+    <div class="btns">
+      <button class="del" id="btnDelete">삭제</button>
+      <button class="cancel" data-close>취소</button>
+      <button class="save" id="btnSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 추가 모달 -->
+<div class="sheet hidden" id="addSheet">
+  <div class="dim" data-close></div>
+  <div class="panel">
+    <h2>종목 추가</h2>
+    <p class="sub">6자리 종목코드를 넣으면 종목명을 자동으로 가져옵니다.</p>
+    <div class="grid2">
+      <div class="field">
+        <label>종목코드</label>
+        <input id="addCode" type="text" inputmode="numeric" maxlength="6" placeholder="005930">
+      </div>
+      <div class="field">
+        <label>증권사</label>
+        <select id="addBroker">
+          <option value="토스증권">토스증권</option>
+          <option value="나무증권">나무증권</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>보유수량(주)</label>
+        <input id="addQty" type="number" inputmode="numeric" min="1" step="1" value="1">
+      </div>
+      <div class="field">
+        <label>평균단가(원)</label>
+        <input id="addAvg" type="number" inputmode="numeric" min="1" step="1">
+      </div>
+    </div>
+    <div class="msg" id="addMsg"></div>
+    <div class="btns">
+      <button class="cancel" data-close>취소</button>
+      <button class="save" id="btnAddSave">추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── 설정 ───────────────────────────────────────────── */
+var API_URL = 'https://script.google.com/macros/s/AKfycbxQ_ebTp81eoQlHnOh_qrQCwiaiCSpDM4uV0h18ZMmsy0PAdIu4482m-xV5hrkub6pd/exec';
+var KEY_PIN = 'ms_pin';
+var KEY_AUTO = 'ms_auto';
+
+var PIN = '';
+var DATA = null;
+var FILTER = 'all';
+var timer = null;
+var EDITING = null;
+var BUSY = false;
+
+/* ── 유틸 ───────────────────────────────────────────── */
+function $(id){ return document.getElementById(id); }
+function won(n){
+  if (n === null || n === undefined || isNaN(n)) return '-';
+  return Math.round(n).toLocaleString('ko-KR');
+}
+function signed(n){
+  if (n === null || n === undefined || isNaN(n)) return '-';
+  var v = Math.round(n);
+  return (v > 0 ? '+' : '') + v.toLocaleString('ko-KR');
+}
+function pct(n){
+  if (n === null || n === undefined || isNaN(n)) return '';
+  return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+}
+function cls(n){ return (n > 0) ? 'up' : (n < 0 ? 'down' : 'flat'); }
+function esc(s){
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function store(kind){
+  return kind === 'local' ? window.localStorage : window.sessionStorage;
+}
+
+/* ── 서버 통신 ──────────────────────────────────────── */
+function getJson(url){
+  return fetch(url, { method:'GET', cache:'no-store' })
+    .then(function(r){ return r.text(); })
+    .then(function(t){
+      try { return JSON.parse(t); }
+      catch(e){ throw new Error('서버 응답을 읽지 못했습니다.'); }
+    });
+}
+function postJson(body){
+  body.pin = PIN;
+  return fetch(API_URL, {
+    method:'POST',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify(body),
+    redirect:'follow'
+  })
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    try { return JSON.parse(t); }
+    catch(e){ throw new Error('서버 응답을 읽지 못했습니다.'); }
+  });
+}
+function loadPortfolio(){
+  return getJson(API_URL + '?action=portfolio&pin=' + encodeURIComponent(PIN) + '&t=' + Date.now())
+    .then(function(d){
+      if (!d || !d.ok) throw new Error((d && d.error) || '조회 실패');
+      DATA = d;
+      render();
+      return d;
+    });
+}
+
+/* ── 잠금 ───────────────────────────────────────────── */
+function savedPin(){
+  return window.localStorage.getItem(KEY_PIN) || window.sessionStorage.getItem(KEY_PIN) || '';
+}
+function savePin(pin, remember){
+  window.localStorage.removeItem(KEY_PIN);
+  window.sessionStorage.removeItem(KEY_PIN);
+  if (!pin) return;
+  store(remember ? 'local' : 'session').setItem(KEY_PIN, pin);
+}
+function unlock(pin){
+  PIN = pin;
+  $('lock').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  refresh(true);
+  setupAuto();
+}
+function lock(){
+  PIN = '';
+  savePin('', true);
+  stopAuto();
+  DATA = null;
+  $('app').classList.add('hidden');
+  $('lock').classList.remove('hidden');
+  $('pinInput').value = '';
+  $('lockErr').textContent = '';
+  $('pinInput').focus();
+}
+function tryOpen(){
+  var v = ($('pinInput').value || '').replace(/[^0-9]/g, '');
+  if (v.length !== 4){ $('lockErr').textContent = '4자리 숫자를 입력해 주세요.'; return; }
+  var remember = $('remember').checked;
+  $('lockErr').textContent = '';
+  $('btnOpen').textContent = '확인 중…';
+  getJson(API_URL + '?action=portfolio&pin=' + encodeURIComponent(v) + '&t=' + Date.now())
+    .then(function(d){
+      $('btnOpen').textContent = '열기';
+      if (!d || !d.ok){
+        if (d && d.error === 'PIN'){ $('lockErr').textContent = '비밀번호가 맞지 않습니다.'; }
+        else { $('lockErr').textContent = '잠시 후 다시 시도해 주세요.'; }
+        return;
+      }
+      savePin(v, remember);
+      DATA = d;
+      unlock(v);
+    })
+    .catch(function(){ $('btnOpen').textContent = '열기'; $('lockErr').textContent = '연결에 실패했습니다. 다시 시도해 주세요.'; });
+}
+
+/* ── 렌더 ───────────────────────────────────────────── */
+function items(){
+  if (!DATA) return [];
+  return DATA.items || [];
+}
+function filtered(){
+  if (FILTER === 'all') return items();
+  return items().filter(function(it){ return it.broker === FILTER; });
+}
+function sums(list){
+  var s = { value:0, cost:0, pnl:0, day:0, priced:0, count:list.length };
+  list.forEach(function(it){
+    s.cost += it.cost || 0;
+    if (it.value !== null && it.value !== undefined){
+      s.value += it.value;
+      s.pnl += it.pnl || 0;
+      s.day += (it.change || 0) * it.qty;
+      s.priced++;
+    }
+  });
+  s.rate = s.cost ? (s.pnl / s.cost * 100) : 0;
+  return s;
+}
+function marketText(m){
+  if (m === 'OPEN') return '장중';
+  if (m === 'CLOSE') return '장마감';
+  return m || '';
+}
+function render(){
+  var all = items();
+  var list = filtered();
+  var s = sums(list);
+
+  $('cntAll').textContent = all.length;
+  $('cntToss').textContent = all.filter(function(i){ return i.broker === '토스증권'; }).length;
+  $('cntNamu').textContent = all.filter(function(i){ return i.broker === '나무증권'; }).length;
+
+  var label = (FILTER === 'all') ? '총 평가금액' : (FILTER + ' 평가금액');
+  $('sumLabel').textContent = label;
+  $('marketTag').textContent = marketText(DATA.market) + (s.priced < s.count ? ' · 일부 조회 실패' : '');
+
+  $('totalValue').innerHTML = won(s.value) + '<small>원</small>';
+  var dayEl = $('dayChange');
+  dayEl.className = 'sum-day num ' + cls(s.day);
+  dayEl.textContent = '전일대비 ' + signed(s.day) + '원';
+
+  $('totalCost').textContent = won(s.cost) + '원';
+  var pnlEl = $('totalPnl');
+  pnlEl.className = 'v num ' + cls(s.pnl);
+  pnlEl.textContent = signed(s.pnl) + '원 (' + pct(s.rate) + ')';
+
+  $('asOf').textContent = '시세 기준 ' + (DATA.asOf || '-');
+
+  var html = '';
+  if (!list.length){
+    html = '<li class="empty">표시할 종목이 없습니다.</li>';
+  } else {
+    list.forEach(function(it){
+      var badgeCls = it.broker === '나무증권' ? 'badge namu' : 'badge';
+      var chg = '';
+      if (it.price !== null){
+        chg = signed(it.change) + ' (' + pct(it.rate) + ')';
+      } else {
+        chg = '시세 없음';
+      }
+      var pnlTxt = (it.pnl === null) ? '-' : (signed(it.pnl) + '원 (' + pct(it.pnlRate) + ')');
+      html += '<li class="item" data-id="' + esc(it.id) + '">'
+        + '<div class="r r1">'
+        +   '<span class="' + badgeCls + '">' + esc(it.broker === '나무증권' ? '나무' : '토스') + '</span>'
+        +   '<span class="name">' + esc(it.name) + '</span>'
+        +   '<span class="price num">' + won(it.price) + '</span>'
+        + '</div>'
+        + '<div class="r r2">'
+        +   '<span class="sub">' + esc(it.qty) + '주 · 평단 ' + won(it.avg) + '</span>'
+        +   '<span class="chg num ' + cls(it.price === null ? 0 : it.rate) + '">' + chg + '</span>'
+        + '</div>'
+        + '<div class="r r3">'
+        +   '<span class="val num">평가 ' + won(it.value) + '</span>'
+        +   '<span class="pnl num ' + cls(it.pnl === null ? 0 : it.pnl) + '">' + pnlTxt + '</span>'
+        + '</div>'
+        + '</li>';
+    });
+  }
+  $('list').innerHTML = html;
+}
+
+/* ── 새로고침 / 자동 ────────────────────────────────── */
+function refresh(showSpin){
+  if (BUSY) return;
+  BUSY = true;
+  var btn = $('btnRefresh');
+  if (showSpin) btn.classList.add('spin');
+  $('banner').classList.add('hidden');
+  loadPortfolio()
+    .catch(function(err){
+      var b = $('banner');
+      b.textContent = '시세를 불러오지 못했습니다: ' + err.message;
+      b.classList.remove('hidden');
+      if (err.message === 'PIN') lock();
+    })
+    .then(function(){ BUSY = false; btn.classList.remove('spin'); });
+}
+function setupAuto(){
+  var on = window.localStorage.getItem(KEY_AUTO) === '1';
+  $('autoRefresh').checked = on;
+  stopAuto();
+  if (on){
+    timer = setInterval(function(){
+      if (!document.hidden) refresh(false);
+    }, 30000);
+  }
+}
+function stopAuto(){
+  if (timer){ clearInterval(timer); timer = null; }
+}
+
+/* ── 수정 모달 ──────────────────────────────────────── */
+function openEdit(id){
+  var it = items().filter(function(x){ return x.id === id; })[0];
+  if (!it) return;
+  EDITING = it;
+  $('editName').textContent = it.name;
+  $('editSub').textContent = it.code + ' · 현재가 ' + won(it.price) + '원';
+  $('editBroker').value = it.broker || '토스증권';
+  $('editQty').value = it.qty;
+  $('editAvg').value = Math.round(it.avg);
+  $('editMsg').textContent = '';
+  updateCalc();
+  $('editSheet').classList.remove('hidden');
+}
+function updateCalc(){
+  var q = Number($('editQty').value || 0);
+  var a = Number($('editAvg').value || 0);
+  var price = EDITING && EDITING.price !== null ? EDITING.price : null;
+  if (price === null){ $('editCalc').textContent = '평가금액: 시세 없음'; return; }
+  var val = price * q, cost = a * q, pnl = val - cost;
+  $('editCalc').textContent = '평가 ' + won(val) + '원 · 손익 ' + signed(pnl) + '원 (' + pct(cost ? pnl / cost * 100 : 0) + ')';
+}
+function closeSheets(){
+  $('editSheet').classList.add('hidden');
+  $('addSheet').classList.add('hidden');
+  EDITING = null;
+}
+function saveEdit(){
+  if (!EDITING) return;
+  var qty = Number($('editQty').value);
+  var avg = Number($('editAvg').value);
+  if (!(qty > 0)){ $('editMsg').textContent = '보유수량을 확인해 주세요.'; return; }
+  if (!(avg > 0)){ $('editMsg').textContent = '평균단가를 확인해 주세요.'; return; }
+  $('editMsg').textContent = '';
+  $('btnSave').disabled = true;
+  postJson({ action:'update', id:EDITING.id, broker:$('editBroker').value, qty:qty, avg:avg })
+    .then(function(r){
+      $('btnSave').disabled = false;
+      if (!r || !r.ok){ $('editMsg').textContent = (r && r.error) || '저장 실패'; return; }
+      closeSheets();
+      refresh(false);
+    })
+    .catch(function(e){ $('btnSave').disabled = false; $('editMsg').textContent = '저장 실패: ' + e.message; });
+}
+function deleteItem(){
+  if (!EDITING) return;
+  var it = EDITING;
+  if (!window.confirm(it.name + ' ' + it.qty + '주를 목록에서 삭제할까요?\n(구글 시트에서도 지워집니다)')) return;
+  $('editMsg').textContent = '';
+  postJson({ action:'delete', id:it.id })
+    .then(function(r){
+      if (!r || !r.ok){ $('editMsg').textContent = (r && r.error) || '삭제 실패'; return; }
+      closeSheets();
+      refresh(false);
+    })
+    .catch(function(e){ $('editMsg').textContent = '삭제 실패: ' + e.message; });
+}
+
+/* ── 추가 모달 ──────────────────────────────────────── */
+function openAdd(){
+  $('addCode').value = '';
+  $('addQty').value = '1';
+  $('addAvg').value = '';
+  $('addMsg').textContent = '';
+  $('addSheet').classList.remove('hidden');
+}
+function saveAdd(){
+  var code = ($('addCode').value || '').replace(/[^0-9]/g, '');
+  var qty = Number($('addQty').value);
+  var avg = Number($('addAvg').value);
+  if (code.length !== 6){ $('addMsg').textContent = '종목코드는 6자리 숫자입니다.'; return; }
+  if (!(qty > 0)){ $('addMsg').textContent = '보유수량을 확인해 주세요.'; return; }
+  if (!(avg > 0)){ $('addMsg').textContent = '평균단가를 확인해 주세요.'; return; }
+  $('addMsg').textContent = '';
+  $('btnAddSave').disabled = true;
+  $('btnAddSave').textContent = '추가 중…';
+  postJson({ action:'add', code:code, broker:$('addBroker').value, qty:qty, avg:avg })
+    .then(function(r){
+      $('btnAddSave').disabled = false;
+      $('btnAddSave').textContent = '추가';
+      if (!r || !r.ok){ $('addMsg').textContent = (r && r.error) || '추가 실패'; return; }
+      closeSheets();
+      FILTER = 'all';
+      syncTabs();
+      refresh(false);
+    })
+    .catch(function(e){
+      $('btnAddSave').disabled = false;
+      $('btnAddSave').textContent = '추가';
+      $('addMsg').textContent = '추가 실패: ' + e.message;
+    });
+}
+
+/* ── 탭 ─────────────────────────────────────────────── */
+function syncTabs(){
+  Array.prototype.forEach.call($('tabs').children, function(b){
+    b.classList.toggle('on', b.getAttribute('data-f') === FILTER);
+  });
+}
+
+/* ── 이벤트 연결 ────────────────────────────────────── */
+$('btnOpen').addEventListener('click', tryOpen);
+$('pinInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') tryOpen(); });
+$('pinInput').addEventListener('input', function(){
+  this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);
+});
+$('btnLock').addEventListener('click', lock);
+$('btnRefresh').addEventListener('click', function(){ refresh(true); });
+$('autoRefresh').addEventListener('change', function(){
+  window.localStorage.setItem(KEY_AUTO, this.checked ? '1' : '0');
+  setupAuto();
+});
+$('tabs').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-f]');
+  if (!b) return;
+  FILTER = b.getAttribute('data-f');
+  syncTabs();
+  render();
+});
+$('list').addEventListener('click', function(e){
+  var li = e.target.closest('li.item');
+  if (li) openEdit(li.getAttribute('data-id'));
+});
+$('btnAdd').addEventListener('click', openAdd);
+$('btnSave').addEventListener('click', saveEdit);
+$('btnDelete').addEventListener('click', deleteItem);
+$('btnAddSave').addEventListener('click', saveAdd);
+Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function(el){
+  el.addEventListener('click', closeSheets);
+});
+$('editQty').addEventListener('input', updateCalc);
+$('editAvg').addEventListener('input', updateCalc);
+$('addCode').addEventListener('input', function(){
+  this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
+});
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden && PIN) refresh(false);
+});
+
+/* ── 시작 ───────────────────────────────────────────── */
+(function start(){
+  var saved = savedPin();
+  if (saved && saved.length === 4){
+    PIN = saved;
+    getJson(API_URL + '?action=portfolio&pin=' + encodeURIComponent(saved) + '&t=' + Date.now())
+      .then(function(d){
+        if (d && d.ok){
+          DATA = d;
+          unlock(saved);
+          return;
+        }
+        savePin('', true);
+        PIN = '';
+        $('pinInput').focus();
+      })
+      .catch(function(){ $('pinInput').focus(); });
+  } else {
+    $('pinInput').focus();
+  }
+})();
+</script>
+</body>
+</html>
