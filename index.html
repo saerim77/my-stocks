@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="내 주식">
-<meta name="application-name" content="내 주식 현황">
-<title>내 주식 현황</title>
+<meta name="apple-mobile-web-app-title" content="내 자산">
+<meta name="application-name" content="내 자산 현황">
+<title>내 자산 현황</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -95,13 +95,13 @@
   .auto{display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--muted); font-weight:600}
   .auto input{accent-color:var(--navy2); width:15px; height:15px; margin:0}
 
-  .tabs{display:flex; gap:6px; margin-bottom:10px}
+  .tabs{display:flex; gap:5px; margin-bottom:10px}
   .tabs button{
-    flex:1; padding:9px 4px; border-radius:11px; font-size:12.5px; font-weight:700; color:#4a5b73;
-    background:#fff; border:1px solid var(--line); white-space:nowrap;
+    flex:1; min-width:0; padding:9px 2px; border-radius:10px; font-size:12px; font-weight:700; color:#4a5b73;
+    background:#fff; border:1px solid var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
   .tabs button.on{background:var(--navy); border-color:var(--navy); color:#fff}
-  .tabs button span{font-weight:700; opacity:.7; font-size:11.5px}
+  .tabs button span{font-weight:700; opacity:.72; font-size:11px; margin-left:1px}
 
   .list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
   .item{padding:11px 13px; border-radius:14px; background:#fff; box-shadow:0 1px 2px rgba(22,35,59,.05)}
@@ -112,6 +112,7 @@
     background:#eef2f8; color:#3f5473;
   }
   .r1 .badge.namu{background:#e9f5ee; color:#1f7a4d}
+  .r1 .badge.upbit{background:#0b2a63; color:#fff; letter-spacing:-.4px}
   .r1 .name{font-size:14.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1}
   .r1 .price{font-size:15px; font-weight:800; flex:none; letter-spacing:-.3px}
   .r2{margin-top:3px; justify-content:space-between}
@@ -166,7 +167,7 @@
 <div class="lock" id="lock">
   <div class="lock-inner">
     <div class="logo">📈</div>
-    <h1>내 주식 현황</h1>
+    <h1>내 자산 현황</h1>
     <p>4자리 비밀번호를 입력하세요</p>
     <input class="pin num" id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*"
            maxlength="4" autocomplete="off" placeholder="••••" aria-label="비밀번호 4자리">
@@ -179,7 +180,7 @@
 <!-- 앱 본문 -->
 <div id="app" class="hidden">
   <header class="bar">
-    <h1>내 주식 현황</h1>
+    <h1>내 자산 현황</h1>
     <button class="ghost" id="btnLock">잠금</button>
   </header>
 
@@ -221,13 +222,14 @@
 
     <nav class="tabs" id="tabs">
       <button data-f="all" class="on">전체 <span id="cntAll">0</span></button>
-      <button data-f="토스증권">토스증권 <span id="cntToss">0</span></button>
-      <button data-f="나무증권">나무증권 <span id="cntNamu">0</span></button>
+      <button data-f="토스증권">토스 <span id="cntToss">0</span></button>
+      <button data-f="나무증권">나무 <span id="cntNamu">0</span></button>
+      <button data-f="업비트">업비트 <span id="cntUpbit">0</span></button>
     </nav>
 
     <ul class="list" id="list"></ul>
     <button class="add" id="btnAdd">+ 종목 추가</button>
-    <p class="tip">종목을 누르면 수량·평균단가·증권사를 고치거나 삭제할 수 있어요.<br>수익은 빨강, 손실은 파랑으로 표시됩니다.</p>
+    <p class="tip">종목을 누르면 수량·평균단가·증권사(거래소)를 고치거나 삭제할 수 있어요.<br>주식은 장중 시세, 업비트 코인은 24시간 시세입니다. 수익은 빨강, 손실은 파랑.</p>
   </main>
 </div>
 
@@ -238,20 +240,21 @@
     <h2 id="editName">종목</h2>
     <p class="sub" id="editSub">-</p>
     <div class="field">
-      <label>증권사</label>
+      <label>증권사 / 거래소</label>
       <select id="editBroker">
         <option value="토스증권">토스증권</option>
         <option value="나무증권">나무증권</option>
+        <option value="업비트">업비트</option>
       </select>
     </div>
     <div class="grid2">
       <div class="field">
-        <label>보유수량(주)</label>
-        <input id="editQty" type="number" inputmode="numeric" min="1" step="1">
+        <label>보유수량</label>
+        <input id="editQty" type="number" inputmode="decimal" min="0" step="any">
       </div>
       <div class="field">
         <label>평균단가(원)</label>
-        <input id="editAvg" type="number" inputmode="numeric" min="1" step="1">
+        <input id="editAvg" type="number" inputmode="decimal" min="0" step="any">
       </div>
     </div>
     <p class="calc" id="editCalc">-</p>
@@ -269,28 +272,29 @@
   <div class="dim" data-close></div>
   <div class="panel">
     <h2>종목 추가</h2>
-    <p class="sub">6자리 종목코드를 넣으면 종목명을 자동으로 가져옵니다.</p>
+    <p class="sub">주식은 6자리 코드(005930), 코인은 BTC 또는 KRW-BTC처럼 넣으면 종목명을 자동으로 가져옵니다.</p>
     <div class="grid2">
       <div class="field">
         <label>종목코드</label>
-        <input id="addCode" type="text" inputmode="numeric" maxlength="6" placeholder="005930">
+        <input id="addCode" type="text" inputmode="text" maxlength="12" placeholder="005930 / BTC" autocapitalize="characters" autocomplete="off">
       </div>
       <div class="field">
-        <label>증권사</label>
+        <label>증권사 / 거래소</label>
         <select id="addBroker">
           <option value="토스증권">토스증권</option>
           <option value="나무증권">나무증권</option>
+          <option value="업비트">업비트</option>
         </select>
       </div>
     </div>
     <div class="grid2">
       <div class="field">
-        <label>보유수량(주)</label>
-        <input id="addQty" type="number" inputmode="numeric" min="1" step="1" value="1">
+        <label>보유수량</label>
+        <input id="addQty" type="number" inputmode="decimal" min="0" step="any" value="1">
       </div>
       <div class="field">
         <label>평균단가(원)</label>
-        <input id="addAvg" type="number" inputmode="numeric" min="1" step="1">
+        <input id="addAvg" type="number" inputmode="decimal" min="0" step="any">
       </div>
     </div>
     <div class="msg" id="addMsg"></div>
@@ -319,6 +323,26 @@ function $(id){ return document.getElementById(id); }
 function won(n){
   if (n === null || n === undefined || isNaN(n)) return '-';
   return Math.round(n).toLocaleString('ko-KR');
+}
+/* 단가(원): 소수점이 있으면 살려서 표시 (예: 2,290.9) */
+function priceTxt(n){
+  if (n === null || n === undefined || isNaN(n)) return '-';
+  var r = Math.round(n);
+  if (Math.abs(n - r) < 1e-9) return r.toLocaleString('ko-KR');
+  return n.toLocaleString('ko-KR', { maximumFractionDigits: 4 });
+}
+/* 수량: 코인은 소수 8자리까지(끝자리 0 생략), 주식은 정수 + 주 */
+function trimNum(n, max){
+  if (!isFinite(n)) return '0';
+  var s = Number(n).toFixed(max).replace(/0+$/, '').replace(/\.$/, '');
+  var p = s.split('.');
+  p[0] = Number(p[0] || 0).toLocaleString('ko-KR');
+  return p.join('.');
+}
+function qtyTxt(it){
+  var q = Number(it.qty || 0);
+  if (it.crypto) return trimNum(q, 8) + (it.unit ? ' ' + it.unit : '');
+  return Math.round(q).toLocaleString('ko-KR') + '주';
 }
 function signed(n){
   if (n === null || n === undefined || isNaN(n)) return '-';
@@ -444,10 +468,14 @@ function sums(list){
   s.rate = s.cost ? (s.pnl / s.cost * 100) : 0;
   return s;
 }
-function marketText(m){
-  if (m === 'OPEN') return '장중';
-  if (m === 'CLOSE') return '장마감';
-  return m || '';
+function marketText(d){
+  var m = d && d.market;
+  var s = (m === 'OPEN') ? '장중' : (m === 'CLOSE' ? '장마감' : (m || ''));
+  if (d && d.hasCrypto) s = (s ? s + ' · ' : '') + '코인 24시간';
+  return s;
+}
+function countBroker(b){
+  return items().filter(function(i){ return i.broker === b; }).length;
 }
 function render(){
   var all = items();
@@ -455,12 +483,13 @@ function render(){
   var s = sums(list);
 
   $('cntAll').textContent = all.length;
-  $('cntToss').textContent = all.filter(function(i){ return i.broker === '토스증권'; }).length;
-  $('cntNamu').textContent = all.filter(function(i){ return i.broker === '나무증권'; }).length;
+  $('cntToss').textContent = countBroker('토스증권');
+  $('cntNamu').textContent = countBroker('나무증권');
+  $('cntUpbit').textContent = countBroker('업비트');
 
   var label = (FILTER === 'all') ? '총 평가금액' : (FILTER + ' 평가금액');
   $('sumLabel').textContent = label;
-  $('marketTag').textContent = marketText(DATA.market) + (s.priced < s.count ? ' · 일부 조회 실패' : '');
+  $('marketTag').textContent = marketText(DATA) + (s.priced < s.count ? ' · 일부 조회 실패' : '');
 
   $('totalValue').innerHTML = won(s.value) + '<small>원</small>';
   var dayEl = $('dayChange');
@@ -481,7 +510,9 @@ function render(){
     html = '<li class="empty">표시할 종목이 없습니다.</li>';
   } else {
     list.forEach(function(it){
-      var badgeCls = it.broker === '나무증권' ? 'badge namu' : 'badge';
+      var isC = !!it.crypto;
+      var badgeCls = isC ? 'badge upbit' : (it.broker === '나무증권' ? 'badge namu' : 'badge');
+      var badgeTxt = isC ? '업비트' : (it.broker === '나무증권' ? '나무' : '토스');
       var chg = '';
       if (it.price !== null){
         chg = signed(it.change) + ' (' + pct(it.rate) + ')';
@@ -491,12 +522,12 @@ function render(){
       var pnlTxt = (it.pnl === null) ? '-' : (signed(it.pnl) + '원 (' + pct(it.pnlRate) + ')');
       html += '<li class="item" data-id="' + esc(it.id) + '">'
         + '<div class="r r1">'
-        +   '<span class="' + badgeCls + '">' + esc(it.broker === '나무증권' ? '나무' : '토스') + '</span>'
+        +   '<span class="' + badgeCls + '">' + badgeTxt + '</span>'
         +   '<span class="name">' + esc(it.name) + '</span>'
-        +   '<span class="price num">' + won(it.price) + '</span>'
+        +   '<span class="price num">' + priceTxt(it.price) + '</span>'
         + '</div>'
         + '<div class="r r2">'
-        +   '<span class="sub">' + esc(it.qty) + '주 · 평단 ' + won(it.avg) + '</span>'
+        +   '<span class="sub">' + esc(qtyTxt(it)) + ' · 평단 ' + priceTxt(it.avg) + '</span>'
         +   '<span class="chg num ' + cls(it.price === null ? 0 : it.rate) + '">' + chg + '</span>'
         + '</div>'
         + '<div class="r r3">'
@@ -546,10 +577,10 @@ function openEdit(id){
   if (!it) return;
   EDITING = it;
   $('editName').textContent = it.name;
-  $('editSub').textContent = it.code + ' · 현재가 ' + won(it.price) + '원';
+  $('editSub').textContent = it.code + ' · 현재가 ' + priceTxt(it.price) + '원';
   $('editBroker').value = it.broker || '토스증권';
   $('editQty').value = it.qty;
-  $('editAvg').value = Math.round(it.avg);
+  $('editAvg').value = it.avg;
   $('editMsg').textContent = '';
   updateCalc();
   $('editSheet').classList.remove('hidden');
@@ -587,7 +618,7 @@ function saveEdit(){
 function deleteItem(){
   if (!EDITING) return;
   var it = EDITING;
-  if (!window.confirm(it.name + ' ' + it.qty + '주를 목록에서 삭제할까요?\n(구글 시트에서도 지워집니다)')) return;
+  if (!window.confirm(it.name + ' ' + qtyTxt(it) + '를 목록에서 삭제할까요?\n(구글 시트에서도 지워집니다)')) return;
   $('editMsg').textContent = '';
   postJson({ action:'delete', id:it.id })
     .then(function(r){
@@ -606,11 +637,27 @@ function openAdd(){
   $('addMsg').textContent = '';
   $('addSheet').classList.remove('hidden');
 }
+function normalizeCode(raw){
+  var s = String(raw || '').toUpperCase().replace(/[^0-9A-Z\-]/g, '');
+  if (!s) return '';
+  if (/^[0-9]{1,6}$/.test(s)) return ('000000' + s).slice(-6);
+  if (/^KRW-?/.test(s)) return 'KRW-' + s.replace(/^KRW-?/, '');
+  return 'KRW-' + s;
+}
+/* 종목코드에 코인 심볼을 넣으면 거래소를 업비트로 맞춰 준다 */
+function syncAddBroker(){
+  var s = String($('addCode').value || '').toUpperCase().replace(/[^0-9A-Z\-]/g, '');
+  if (!s) return;
+  var isCrypto = /[A-Z]/.test(s);
+  var sel = $('addBroker');
+  if (isCrypto && sel.value !== '업비트') sel.value = '업비트';
+  else if (!isCrypto && sel.value === '업비트') sel.value = '토스증권';
+}
 function saveAdd(){
-  var code = ($('addCode').value || '').replace(/[^0-9]/g, '');
-  var qty = Number($('addQty').value);
-  var avg = Number($('addAvg').value);
-  if (code.length !== 6){ $('addMsg').textContent = '종목코드는 6자리 숫자입니다.'; return; }
+  var code = normalizeCode($('addCode').value);
+  var qty = Number(String($('addQty').value || '').replace(/,/g, ''));
+  var avg = Number(String($('addAvg').value || '').replace(/,/g, ''));
+  if (!code || !(/^[0-9]{6}$/.test(code) || /^KRW-[A-Z0-9]{2,10}$/.test(code))){ $('addMsg').textContent = '종목코드를 확인해 주세요. (005930 또는 BTC)'; return; }
   if (!(qty > 0)){ $('addMsg').textContent = '보유수량을 확인해 주세요.'; return; }
   if (!(avg > 0)){ $('addMsg').textContent = '평균단가를 확인해 주세요.'; return; }
   $('addMsg').textContent = '';
@@ -673,7 +720,8 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function
 $('editQty').addEventListener('input', updateCalc);
 $('editAvg').addEventListener('input', updateCalc);
 $('addCode').addEventListener('input', function(){
-  this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
+  this.value = this.value.toUpperCase().replace(/[^0-9A-Z\-]/g, '').slice(0, 12);
+  syncAddBroker();
 });
 document.addEventListener('visibilitychange', function(){
   if (!document.hidden && PIN) refresh(false);

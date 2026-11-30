@@ -1,7 +1,7 @@
 {
-  "name": "내 주식 현황",
-  "short_name": "내 주식",
-  "description": "보유 주식 실시간 시세·평가금액·수익률 확인",
+  "name": "내 자산 현황",
+  "short_name": "내 자산",
+  "description": "보유 주식·코인 실시간 시세·평가금액·수익률 확인",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
